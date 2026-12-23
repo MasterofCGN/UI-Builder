@@ -87,8 +87,8 @@ describe('config', () => {
       tertiary: 'pink',
       neutral: 'zinc'
     },
-    button: {
-      slots: { base: 'font-bold' }
+    card: {
+      slots: { root: 'font-bold' }
     }
   }
 })
@@ -114,8 +114,8 @@ updateAppConfig({ ui: { colors: { primary: 'blue' } } })
 `)
     expect(result['app/app.config.ts']!.code).toBe(`export default defineAppConfig({
   ui: {
-    button: {
-      slots: { base: 'font-bold' }
+    card: {
+      slots: { root: 'font-bold' }
     },
     defaultVariants: {
       color: 'neutral',
@@ -181,7 +181,7 @@ updateAppConfig({ ui: { colors: { primary: 'blue' } } })
     const vite = `import ui from '@nuxt/ui/vite'
 
 export default {
-  plugins: [ui({ ui: { button: { slots: { base: 'px-2' } } } })]
+  plugins: [ui({ ui: { card: { slots: { root: 'px-2' } } } })]
 }
 `
     const plugin = `import ui from '@nuxt/ui/vue-plugin'
@@ -191,7 +191,7 @@ app.use(ui)
     const vue = files({ 'vite.config.ts': vite, 'src/main.ts': plugin, '.storybook/preview.ts': plugin })
     expect(vue['vite.config.ts']!.code).toBe(vite)
     expect(vue['src/main.ts']!.code).toBe(plugin)
-    expect(vue['vite.config.ts']!.reports.map(report => report.message)).toEqual(['Move this to `ui.button` in the Vue plugin options, `app.use(ui, { ui })`'])
+    expect(vue['vite.config.ts']!.reports.map(report => report.message)).toEqual(['Move this to `ui.card` in the Vue plugin options, `app.use(ui, { ui })`'])
   })
 
   it('writes one value per key, the app\'s over a layer\'s', () => {
@@ -312,9 +312,9 @@ export default defineConfig({
         icons: {
           close: 'i-lucide-circle-x'
         },
-        button: {
+        card: {
           slots: {
-            base: 'font-bold'
+            root: 'font-bold'
           }
         }
       },
@@ -369,9 +369,9 @@ const app = createApp(App)
 
 app.use(ui, {
   ui: {
-    button: {
+    card: {
       slots: {
-        base: 'font-bold'
+        root: 'font-bold'
       }
     },
     defaultVariants: {

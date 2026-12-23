@@ -5,7 +5,7 @@ const run = (code: string, filename = 'app.vue', options = {}) => migrate(code, 
 const sections = (reports: { section: string }[]) => reports.map(report => report.section)
 
 describe('components', () => {
-  it('moves the filter props into `filter`', () => {
+  it('moves the search field props into `input`', () => {
     const { code, reports } = run(`<template>
   <USelectMenu :search-input="false" :ui="{ input: 'border-b-0' }" />
   <UCommandPalette placeholder="Search..." icon="i-lucide-box" :autofocus="false" />
@@ -16,18 +16,24 @@ describe('components', () => {
 </template>
 `)
     expect(code).toBe(`<template>
-  <USelectMenu :filter="false" :ui="{ filter: 'border-b-0' }" />
-  <UCommandPalette :filter="{ placeholder: 'Search...', icon: 'i-lucide-box', autofocus: false }" />
-  <UCommandPalette :filter="{ variant: 'none', placeholder: 'Go' }" />
-  <UListbox :filter="{ autofocus: true }" />
+  <USelect :input="false" :ui="{ inputGroup: 'border-b-0' }" />
+  <UCommand :input="{ placeholder: 'Search...', icon: 'i-lucide-box' }" />
+  <UCommand :input="{ variant: 'none', placeholder: 'Go' }" />
+  <UListbox />
   <UListbox :items="items" />
-  <UTheme :ui="{ dropdownMenu: { filter: 'h-8' } }" />
+  <UTheme :ui="{ dropdownMenu: { input: 'h-8' } }" />
 </template>
 `)
-    expect(reports).toEqual([])
+    expect(reports.map(report => report.message.split(':')[0])).toEqual([
+      '`input` in `ui` on USelectMenu',
+      '`variant` in the search field of UCommandPalette',
+      '`filter` on UListbox',
+      '`dropdownMenu` in `ui` on UTheme',
+      '`input` in `dropdownMenu` theme'
+    ])
   })
 
-  it('renames filter locale keys', () => {
+  it('renames search field locale keys', () => {
     expect(run(`export default defineLocale({
   name: 'Mine',
   code: 'mi',
@@ -36,7 +42,7 @@ describe('components', () => {
     selectMenu: { search: 'Search…' }
   }
 })
-`, 'locale.ts').code).toContain(`commandPalette: { filterPlaceholder: 'Type…', back: 'Back' },
+`, 'locale.ts').code).toContain(`command: { filterPlaceholder: 'Type…', back: 'Back' },
     selectMenu: { filterPlaceholder: 'Search…' }`)
   })
 
@@ -71,15 +77,15 @@ describe('components', () => {
 `)
     expect(code).toBe(`<template>
   <UContainer :ui="{ root: 'max-w-5xl' }" />
-  <UInputTags :ui="{ root: 'rounded-full', base: 'placeholder:text-muted' }" />
-  <UInputDate :ui="{ root: 'rounded-full' }" />
-  <UInput :ui="{ base: 'rounded-full' }" />
+  <UCombobox :ui="{ root: 'rounded-full', input: 'placeholder:text-muted' }" multiple allow-custom-value />
+  <UDateInput :ui="{ root: 'rounded-full' }" />
+  <UInput :ui="{ root: 'rounded-full' }" />
   <USelect :ui="{ trailingIcon: 'transition-transform duration-200' }" />
   <UProgress size="xs" />
   <UProgress size="2xl" />
 </template>
 `)
-    expect(sections(reports)).toEqual(['fields', 'track-thickness'])
+    expect(sections(reports)).toEqual(['fields', 'fields', 'track-thickness'])
   })
 
   it('migrates Drawer, Carousel and Table props', () => {
@@ -100,12 +106,12 @@ table.value?.tableApi?.atoms.pagination.get()
 </script>
 
 <template>
-  <UDrawer side="end" v-model:snap-point="snap" @close="onClose" />
-  <UCarousel :default-value="2" :draggable="false" @update:model-value="onSelect" />
+  <UDrawer side="end" v-model:snap-point="snap" @close="onClose" handle />
+  <UCarousel :default-page="3" :drag="false" @update:page="onSelect" />
   <UTable v-model:column-resizing="info" :options="{ enableMultiSort: true }" />
 </template>
 `)
-    expect(sections(reports)).toEqual(['carousel-built-on-reka-ui', 'drawer-built-on-reka-ui', 'drawer-built-on-reka-ui'])
+    expect(sections(reports)).toEqual(['carousel', 'drawer', 'carousel'])
   })
 
   it('keeps slots another key already has, and runs twice the same', () => {
@@ -117,7 +123,7 @@ table.value?.tableApi?.atoms.pagination.get()
 `
     const once = run(source)
     expect(once.code).toBe(`<template>
-  <UInputTags :ui="{ root: 'w-full', base: 'rounded-full' }" />
+  <UCombobox :ui="{ root: 'w-full', base: 'rounded-full' }" multiple allow-custom-value />
   <UEditorToolbar :ui="{ root: 'gap-2', menu: 'shadow' }" />
   <USelect :ui="{ trailingIcon: 'text-faint' }" />
 </template>
@@ -142,10 +148,10 @@ table.value?.tableApi?.atoms.pagination.get()
 `)
     expect(code).toBe(`<template>
   <div data-vaul-drawer-wrapper>
-    <UDrawer :snap-points="[0.4, 1]" :default-snap-point="0.4" />
+    <UDrawer :snap-points="[0.4, 1]" />
     <UDrawer handle :snap-points="points" />
-    <UCarousel autoplay :default-playing="false" />
-    <UCarousel :autoplay="{ delay: 2000 }" :default-playing="false" />
+    <UCarousel />
+    <UCarousel :interval="2000" />
   </div>
 </template>
 
@@ -155,8 +161,6 @@ table.value?.tableApi?.atoms.pagination.get()
 `)
     expect(reports.map(report => [report.line, report.message.split(' ')[0]])).toEqual([
       [2, '`data-vaul-drawer-wrapper`'],
-      [3, 'UDrawer:'],
-      [4, '`snap-points`'],
       [11, '`data-vaul-drawer-direction`']
     ])
   })
@@ -218,19 +222,19 @@ describe('theme', () => {
     },
     prose: {
       p: {
-        slots: { base: 'leading-7' }
+        slots: { root: 'leading-7' }
       }
     },
     button: {
       variants: {
         size: {
-          md: { base: 'text-base' }
+          md: { root: 'text-base' }
         }
       },
       compoundVariants: [{
         color: 'neutral',
         variant: 'outline',
-        class: { base: 'ring-default hover:bg-strong' }
+        class: { root: 'ring-default hover:bg-strong' }
       }]
     },
     tv: {
@@ -269,13 +273,13 @@ describe('theme', () => {
     expect(code).toBe(`export default defineAppConfig({
   ui: {
     inputTags: { variants: { size: { md: { root: 'rounded-full' } } } },
-    inputDate: { compoundVariants: [{ color: 'primary', class: { root: 'ring-primary' } }] },
+    dateInput: { compoundVariants: [{ color: 'primary', class: { root: 'ring-primary' } }] },
     editorToolbar: { variants: { layout: { fixed: { root: 'gap-2' } } } },
-    input: { variants: { variant: { outline: { base: 'ring-default' } } } }
+    input: { variants: { variant: { outline: { root: 'ring-default' } } } }
   }
 })
 `)
-    expect(reports.map(report => [report.line, report.section])).toEqual([[6, 'fields']])
+    expect(reports.map(report => [report.line, report.section])).toEqual([[3, 'merged-and-removed-components'], [6, 'fields']])
   })
 
   it('names the slot of classes held in a `const`, and reports the names it can\'t read', () => {
@@ -290,7 +294,7 @@ export default defineAppConfig({
   }
 })
 `, 'app.config.ts')
-    expect(code).toContain(`class: { base: ring }`)
+    expect(code).toContain(`class: { root: ring }`)
     expect(code).toContain(`class: other }`)
     expect(reports.map(report => [report.line, report.section])).toEqual([[6, 'theme-shape'], [7, 'theme-shape']])
 
@@ -377,8 +381,8 @@ describe('edge cases', () => {
   <UCommandPalette placeholder='Say "hello"' />
 </template>
 `).code).toBe(`<template>
-  <UCarousel :default-value="startIndex" />
-  <UCommandPalette :filter="{ placeholder: 'Say &quot;hello&quot;' }" />
+  <UCarousel :default-page="startIndex + 1" />
+  <UCommand :input="{ placeholder: 'Say &quot;hello&quot;' }" />
 </template>
 `)
   })
@@ -418,8 +422,8 @@ const x = tv({ base: '${'a '.repeat(150)}', extend: theme })
   <UCommandPalette :input="{ variant: x === 'y' ? 'none' : 'outline' }" placeholder='Say "hi"' />
 </template>
 `).code).toBe(`<template>
-  <UCarousel :default-value.camel="startIndex" />
-  <UCommandPalette :filter="{ variant: x === 'y' ? 'none' : 'outline', placeholder: 'Say &quot;hi&quot;' }" />
+  <UCarousel :default-page.camel="startIndex + 1" />
+  <UCommand :input="{ variant: x === 'y' ? 'none' : 'outline', placeholder: 'Say &quot;hi&quot;' }" />
 </template>
 `)
     expect(run(`<template>
@@ -441,15 +445,6 @@ const x = tv({ base: '${'a '.repeat(150)}', extend: theme })
   <p>{{ table.tableApi.store.state?.columnResizing }}</p>
 </template>
 `)
-  })
-
-  it('reports a Carousel `container` transition with `auto-height`', () => {
-    const { reports } = run(`<template>
-  <UCarousel auto-height :ui="{ container: 'transition-[height]' }" />
-  <UCarousel :ui="{ container: 'gap-4' }" />
-</template>
-`)
-    expect(reports.map(report => [report.line, report.section])).toEqual([[2, 'carousel-built-on-reka-ui']])
   })
 
   it('reports the TanStack Table changes a find and replace can\'t apply', () => {
@@ -573,7 +568,7 @@ export const id = (row: Row<User>, column: TableRow<User>) => row.id
     const { reports } = run(`const load = () => import('@nuxt/ui/components/Drawer.vue')
 type Drawer = typeof import('@nuxt/ui/components/Drawer.vue').default
 `, 'drawer.ts')
-    expect(reports.map(report => [report.line, report.section])).toEqual([[1, 'drawer-built-on-reka-ui']])
+    expect(reports.map(report => [report.line, report.section])).toEqual([[1, 'drawer']])
   })
 
   it('upgrades TanStack Table in `package.json`', () => {
@@ -722,7 +717,7 @@ export const E = defineMarkdownComponent({ ...options, name: 'E' })
     expect(fenced.reports).toEqual([])
   })
 
-  it('copies `itemLeadingAvatar` to `leadingAvatar`, reports bound `start-index` and drops motion options', () => {
+  it('copies `itemLeadingAvatar` to `leadingAvatar`, counts a bound `start-index` from 1 and drops motion options', () => {
     const { code, reports } = run(`<template>
   <USelect :avatar="avatar" :ui="{ itemLeadingAvatar: 'rounded-sm' }" />
   <UCarousel :start-index="current" />
@@ -731,11 +726,11 @@ export const E = defineMarkdownComponent({ ...options, name: 'E' })
 `)
     expect(code).toBe(`<template>
   <USelect :avatar="avatar" :ui="{ leadingAvatar: 'rounded-sm', itemLeadingAvatar: 'rounded-sm' }" />
-  <UCarousel :default-value="current" />
+  <UCarousel :default-page="current + 1" />
   <UChangelogVersions :indicator="{ container }" />
 </template>
 `)
-    expect(sections(reports)).toEqual(['carousel-built-on-reka-ui'])
+    expect(reports).toEqual([])
     expect(run(code).code).toBe(code)
 
     const bound = run(`<template>
@@ -859,7 +854,7 @@ export const E = defineMarkdownComponent({ ...options, name: 'E' })
     </template>
 
     <template #default>
-      <UNavigationMenu :items="links" orientation="vertical" />
+      <UNavigationAccordion :items="links" />
     </template>
 
     <template #toggle>
@@ -925,7 +920,7 @@ import type { DashboardSidebarProps } from '@nuxt/ui'
   </UDashboardSidebar>
 </template>
 `)
-    expect(edge.code).toContain('<USidebar v-model:open="open" v-bind="options" mode="modal" v-slot="{ collapsed }">')
+    expect(edge.code).toContain('<USidebar v-model:open="open" v-bind="options" mode="dialog" v-slot="{ collapsed }">')
     expect(migrate(`<template>
   <DashboardSidebarUDashboardSidebar v-model:open="open" />
 </template>
